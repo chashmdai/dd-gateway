@@ -1,92 +1,38 @@
-# API Gateway - Atacama Domes
+# API Gateway — Atacama Domes
 
-Gateway basico para el MVP de Atacama Domes. Es el punto unico de entrada para el frontend y redirige las peticiones hacia los microservicios de reservas y operaciones.
+Puerta de entrada unificada para los microservicios del sistema de reservas del lodge boutique Atacama Domes.
 
 ## Stack
+- Java 21 · Spring Boot 3.5 · Spring Cloud Gateway (WebFlux)
+- Puerto: **8080**
 
-- Java 21
-- Spring Boot 3.5.x
-- Spring Cloud Gateway
-- Spring Boot Actuator
-- Maven
+## Rutas configuradas
 
-## Puerto
+| Prefijo externo | Servicio destino | Puerto |
+|---|---|---|
+| `/api/reservas/**` | reservas-service | 8081 |
+| `/api/operaciones/**` | operaciones-service | 8082 |
 
-```text
-http://localhost:8080
+El filtro `StripPrefix=2` elimina `/api/<servicio>` antes de reenviar la petición.
+
+## Ejecutar en local
+
+```bash
+./mvnw spring-boot:run
 ```
 
-## Rutas
+> Requiere que `reservas-service` y `operaciones-service` estén corriendo en `localhost:8081` y `localhost:8082`.
 
-El gateway recibe peticiones con prefijo `/api` y las envia a los servicios locales.
+## Docker
 
-```text
-/api/reservas/**      -> http://localhost:8081
-/api/operaciones/**   -> http://localhost:8082
+```bash
+docker build -t dd-gateway .
 ```
 
-Se usa `StripPrefix=2`, por lo tanto:
-
-```text
-/api/reservas/domos          -> /domos en reservas-service
-/api/operaciones/tours       -> /tours en operaciones-service
-```
-
-## CORS
-
-Permite llamadas desde el frontend Vite:
-
-```text
-http://localhost:5173
-```
-
-## Ejecutar
-
-Desde esta carpeta:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-O usando el jar:
-
-```powershell
-.\mvnw.cmd -DskipTests package
-java -jar target\api-gateway-0.0.1-SNAPSHOT.jar
-```
+En producción se usa junto a `docker-compose.yml` en la raíz del proyecto. Los URIs de destino usan nombres de red Docker (`reservas-service:8081`, `operaciones-service:8082`).
 
 ## Health check
 
-```powershell
-Invoke-RestMethod http://localhost:8080/actuator/health
 ```
-
-Respuesta esperada:
-
-```json
-{
-  "status": "UP"
-}
+GET http://localhost:8080/actuator/health
 ```
-
-## Pruebas
-
-```powershell
-.\mvnw.cmd test
-```
-
-## Prueba rapida via gateway
-
-Con `reservas-service` y `operaciones-service` levantados:
-
-```powershell
-Invoke-RestMethod http://localhost:8080/api/reservas/domos
-Invoke-RestMethod http://localhost:8080/api/operaciones/tours
-```
-
-## Notas
-
-- No usa Eureka ni service discovery.
-- No implementa autenticacion JWT todavia.
-- No tiene logica de negocio.
-- Las URLs de servicios estan hardcodeadas en `src/main/resources/application.properties`.
